@@ -1,0 +1,6 @@
+---
+# Name of package(s) we're looking for.
+# linux_image_broom_packages:
+#   - linux-image
+# How many package versions to retain.
+linux_image_broom_retain: 1

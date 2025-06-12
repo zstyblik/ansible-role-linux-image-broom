@@ -1,0 +1,57 @@
+---
+- name: Include OS-specific variables.
+  ansible.builtin.include_vars:
+    file: "{{ ansible_os_family }}.yml"
+
+- name: Define linux image_packages.
+  ansible.builtin.set_fact:
+    linux_image_broom_packages: "{{ __linux_image_broom_packages | list }}"
+  when: linux_image_broom_packages is not defined
+
+- name: Determine current kernel version.
+  ansible.builtin.command:
+    argv:
+      - uname
+      - -r
+  register: _broom_running_kernel_version
+  changed_when: false
+
+- name: Get the list of installed linux-image packages.
+  ansible.builtin.command:
+    argv:
+      - /usr/bin/dpkg
+      - --no-pager
+      - --list
+      - "{{ linux_image_broom_packages | generate_dpkg_patterns | join(' ') }}"
+  register: _broom_list_linux_pkgs_cmd
+  changed_when: false
+  failed_when: _broom_list_linux_pkgs_cmd.rc != 0
+
+- name: Parse output of dpkg
+  ansible.builtin.set_fact:
+    _broom_linux_pkgs_installed: >
+      {{
+        _broom_list_linux_pkgs_cmd.stdout_lines |
+        parse_dpkg_out(
+          pkg_names=linux_image_broom_packages,
+          current_ver=_broom_running_kernel_version.stdout
+        )
+      }}
+
+- name: Determine which packages should be uninstalled.
+  ansible.builtin.set_fact:
+    _broom_linux_pkgs_to_purge: "{{ _broom_linux_pkgs_installed | to_uninstall(limit=linux_image_broom_retain) }}"
+
+- name: Packages which will be uninstalled.
+  ansible.builtin.debug:
+    msg: "{{ _broom_linux_pkgs_to_purge | default([]) }}"
+
+- name: Prune linux-image packages.
+  ansible.builtin.apt:
+    name: "{{ _broom_linux_pkgs_to_purge }}"
+    state: absent
+    purge: true
+  when:
+    - _broom_linux_pkgs_to_purge is defined
+    - _broom_linux_pkgs_to_purge
+  become: true

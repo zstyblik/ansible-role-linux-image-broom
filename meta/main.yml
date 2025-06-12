@@ -1,0 +1,18 @@
+---
+dependencies: []
+galaxy_info:
+  author: zstyblik
+  role_name: linux_image_broom
+  description: Keep only N packages of linux-image
+  company: Zdenek Styblik
+  license: MIT
+  min_ansible_version: '2.10'
+  platforms:
+    - name: Debian
+      versions:
+        - bookworm
+  galaxy_tags:
+    - system
+    - linux
+    - housekeeping
+    - maintenance
